@@ -186,6 +186,7 @@ export default function App() {
   const submittingRef = useRef(false);
   const silenceTimerRef = useRef<number | null>(null);
   const sessionCompletedRef = useRef(false);
+  const isCompleteRef = useRef(false);
   const evaluatingRef = useRef(false);
   const autoDebriefTimerRef = useRef<number | null>(null);
   const pendingDebriefTranscriptRef = useRef<Message[] | null>(null);
@@ -579,6 +580,7 @@ export default function App() {
   }
 
   async function submitBrowserAnswer() {
+    if (complete || isCompleteRef.current) return;
     if (submittingRef.current) return;
     if (silenceTimerRef.current) {
       window.clearTimeout(silenceTimerRef.current);
@@ -618,6 +620,7 @@ export default function App() {
 
       if (result.is_complete) {
         sessionCompletedRef.current = true;
+        isCompleteRef.current = true;
         stopMicrophoneInput();
         if (autoSpeak) {
           assistantSpeakingRef.current = true;
@@ -886,6 +889,7 @@ export default function App() {
             }
           } else if (data.type === "session_completed") {
             sessionCompletedRef.current = true;
+            isCompleteRef.current = true;
             setComplete(true);
             stopMicrophoneInput();
             liveSocketRef.current = null;
@@ -902,7 +906,6 @@ export default function App() {
               setMessages(finalTranscript);
               messagesRef.current = finalTranscript;
             }
-
             const remainingAudioMs =
               audioCtx.state === "running"
                 ? Math.max(0, (nextPlayTimeRef.current - audioCtx.currentTime) * 1000)
@@ -1026,6 +1029,8 @@ export default function App() {
     if (requireAccessKey && !accessKey.trim()) {
       return setError("Please enter a valid access key before starting the interview.");
     }
+    setComplete(false);
+    isCompleteRef.current = false;
     if (studyGuide.trim().length < 20) return setError("Select a study guide section or enter at least 20 characters.");
     if (config.role === "Custom Role" && !config.custom_role.trim()) return setError("Enter your custom role.");
     clearAutoDebriefTimer();
@@ -1080,6 +1085,7 @@ export default function App() {
 
   async function submitAnswer(event?: FormEvent) {
     event?.preventDefault();
+    if (complete || isCompleteRef.current) return;
     if (!textMode && browserVoiceActiveRef.current) {
       await submitBrowserAnswer();
       return;
@@ -1127,6 +1133,7 @@ export default function App() {
       setComplete(result.is_complete);
       if (result.is_complete) {
         sessionCompletedRef.current = true;
+        isCompleteRef.current = true;
         if (autoSpeak) {
           assistantSpeakingRef.current = true;
           setVoiceStatus("speaking");
@@ -1205,6 +1212,7 @@ export default function App() {
   function reset() {
     clearAutoDebriefTimer();
     sessionCompletedRef.current = false;
+    isCompleteRef.current = false;
     evaluatingRef.current = false;
     pendingDebriefTranscriptRef.current = null;
     window.speechSynthesis?.cancel();
