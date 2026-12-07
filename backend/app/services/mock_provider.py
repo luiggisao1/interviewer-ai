@@ -103,16 +103,16 @@ class MockProvider(AIProvider):
             questions=questions,
             estimated_turns=count,
         )
-        opening = f"Welcome! I’ll be your interviewer for this {role} practice session. {questions[0]}"
+        candidate = config.candidate_name.strip()
+        greeting = f"Welcome, {candidate}!" if candidate else "Welcome!"
+        opening = f"{greeting} I’ll be your interviewer for this {role} practice session. {questions[0]}"
         return plan, opening
 
     async def next_turn(self, request: NextTurnRequest) -> tuple[str, bool]:
-        answered = 1 + sum(
-            1 for message in request.transcript if message.role == "candidate"
-        )
+        answered = self.count_answered_turns(request.transcript, request.candidate_answer)
         if answered >= request.plan.estimated_turns:
             return (
-                "Thanks—that concludes the interview. End the session when you’re ready to review your feedback.",
+                "Thanks—that concludes the interview. Starting your evaluation debrief now.",
                 True,
             )
 
